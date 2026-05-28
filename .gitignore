@@ -1,0 +1,20 @@
+# Local runtime and download cache
+.tools/
+.tmp/
+
+# Local logs and generated files
+*.log
+logs/
+
+# Never commit secrets or local Codex auth snapshots
+auth.json
+config.yml
+*.key
+*.token
+*.secret
+
+# OS/editor noise
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
