@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 
 const moonBridgeDir = path.join(os.homedir(), ".codex", "moon-bridge");
+const repoRoot = path.resolve(import.meta.dirname, "..");
 const adapterPath = path.join(moonBridgeDir, "internal", "protocol", "anthropic", "adapter.go");
 const testPath = path.join(moonBridgeDir, "internal", "protocol", "anthropic", "adapter_test.go");
 
@@ -15,13 +16,13 @@ if (!fs.existsSync(testPath)) {
 
 let adapter = fs.readFileSync(adapterPath, "utf8");
 const guard = `\t\t\tif strings.TrimSpace(t.Name) == "" {\n\t\t\t\tcontinue\n\t\t\t}\n`;
-const anchor = `\t\tfor _, t := range req.Tools {\n\t\t\tschema := cleanSchema(t.InputSchema)`;
+const anchor = /(\t\tfor _, t := range req\.Tools \{\r?\n)(\t\t\tschema := cleanSchema\(t\.InputSchema\))/;
 
 if (!adapter.includes(guard)) {
-  if (!adapter.includes(anchor)) {
+  if (!anchor.test(adapter)) {
     throw new Error("Could not find expected Moon Bridge tool conversion block.");
   }
-  adapter = adapter.replace(anchor, `\t\tfor _, t := range req.Tools {\n${guard}\t\t\tschema := cleanSchema(t.InputSchema)`);
+  adapter = adapter.replace(anchor, `$1${guard}$2`);
   fs.writeFileSync(adapterPath, adapter, "utf8");
   console.log(`Patched: ${adapterPath}`);
 } else {
@@ -74,5 +75,5 @@ if (!test.includes(testName)) {
 console.log("Done. Optional verification:");
 console.log(`cd "${moonBridgeDir}"`);
 console.log(`$env:GOPROXY = 'https://goproxy.cn,direct'`);
-console.log(`& 'D:\\Tools\\Codex-use-Deepseek\\.tools\\go\\bin\\go.exe' test ./internal/protocol/anthropic`);
+console.log(`& '${path.join(repoRoot, ".tools", "go", "bin", "go.exe")}' test ./internal/protocol/anthropic`);
 
